@@ -20,7 +20,7 @@ export function MarkdownEditor() {
         onChange={(e) => setMarkdown(e.target.value)}
       />
 
-      {/* 右: 目次 + プレビュー */}
+      {/* 右: プレビュー */}
       <div className="w-1/2 flex overflow-hidden">
         <div className="flex-1 overflow-y-auto p-6 text-white prose-sm max-w-none">
           <ReactMarkdown
