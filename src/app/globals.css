@@ -39,11 +39,9 @@ body {
 
 .EasyMDEContainer .editor-toolbar {
   border: none !important;
-  min-height: 50px;
-  height: auto;
+  height: 50px;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
 }
 
 .EasyMDEContainer .CodeMirror {

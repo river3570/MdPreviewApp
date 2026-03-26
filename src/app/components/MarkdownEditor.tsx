@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import type EasyMDE from "easymde";
 const ReactSimpleMdeEditor = dynamic(() => import("react-simplemde-editor"), {
   ssr: false,
 });
@@ -15,7 +16,10 @@ export const MarkdownEditor = () => {
   const [markdownValue, setMarkdownValue] = useState("");
   const [editorWidth, setEditorWidth] = useState(50); // percentage
   const containerRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
+  const isSyncing = useRef(false);
+  const scrollCleanup = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const savedContent = localStorage.getItem("smde_saved_content") ?? "";
@@ -37,6 +41,40 @@ export const MarkdownEditor = () => {
       },
     };
   }, []);
+
+  const getMdeInstance = useCallback((instance: EasyMDE) => {
+    scrollCleanup.current?.();
+
+    const cmScroll = instance.codemirror.getScrollerElement();
+    const preview = previewRef.current;
+    if (!preview) return;
+
+    const syncToPreview = () => {
+      if (isSyncing.current) return;
+      isSyncing.current = true;
+      const ratio = cmScroll.scrollTop / (cmScroll.scrollHeight - cmScroll.clientHeight) || 0;
+      preview.scrollTop = ratio * (preview.scrollHeight - preview.clientHeight);
+      isSyncing.current = false;
+    };
+
+    const syncToEditor = () => {
+      if (isSyncing.current) return;
+      isSyncing.current = true;
+      const ratio = preview.scrollTop / (preview.scrollHeight - preview.clientHeight) || 0;
+      cmScroll.scrollTop = ratio * (cmScroll.scrollHeight - cmScroll.clientHeight);
+      isSyncing.current = false;
+    };
+
+    cmScroll.addEventListener("scroll", syncToPreview);
+    preview.addEventListener("scroll", syncToEditor);
+
+    scrollCleanup.current = () => {
+      cmScroll.removeEventListener("scroll", syncToPreview);
+      preview.removeEventListener("scroll", syncToEditor);
+    };
+  }, []);
+
+  useEffect(() => () => { scrollCleanup.current?.(); }, []);
 
   const onMouseDown = useCallback(() => {
     isDragging.current = true;
@@ -71,10 +109,11 @@ export const MarkdownEditor = () => {
       <div ref={containerRef} className="flex h-screen">
         <div style={{ width: `${editorWidth}%` }} className="overflow-hidden h-full shrink-0">
           <ReactSimpleMdeEditor
-            className="overflow-hidden h-full"
+            className="h-full"
             value={markdownValue}
             onChange={onChange}
             options={options}
+            getMdeInstance={getMdeInstance}
           />
         </div>
         <div
@@ -90,10 +129,8 @@ export const MarkdownEditor = () => {
           </div>
         </div>
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="shrink-0 flex items-center border-b border-white pl-4" style={{ height: "50px" }}>
-            <h1 className="text-4xl font-bold">プレビュー</h1>
-          </div>
           <div
+            ref={previewRef}
             className="markdown-body p-4 flex-1 overflow-y-auto"
             style={{ fontFamily: "inherit", fontSize: "inherit" }}
           >
