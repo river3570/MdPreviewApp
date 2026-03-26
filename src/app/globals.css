@@ -14,8 +14,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #1e293b;
+    --foreground: #e2e8f0;
+  }
+
+  .markdown-body {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
   }
 }
 
@@ -29,6 +34,18 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  border: none !important;
+}
+
+.EasyMDEContainer .editor-toolbar {
+  border: none !important;
+  height: 50px;
+  display: flex;
+  align-items: center;
+}
+
+.EasyMDEContainer .CodeMirror {
+  border: none !important;
 }
 
 .EasyMDEContainer .CodeMirror {
