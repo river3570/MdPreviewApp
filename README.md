@@ -31,8 +31,11 @@
 ## セットアップ
 
 ```bash
-npm install
-npm run dev
+# ビルド＋コンテナ作成
+docker compose up
+
+# 停止（コンテナは残る）
+docker compose stop
 ```
 
 ブラウザで [http://localhost:3000](http://localhost:3000) を開く。
