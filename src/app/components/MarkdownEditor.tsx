@@ -12,7 +12,7 @@ import remarkGfm from "remark-gfm";
 import "github-markdown-css/github-markdown.css";
 
 export const MarkdownEditor = () => {
-  const [markdownValue, setMarkdownValue] = useState("");
+  const [markdownValue, setMarkdownValue] = useState("Hello");
   const [editorWidth, setEditorWidth] = useState(50); // percentage
   const containerRef = useRef<HTMLDivElement>(null);
   const editorContainerRef = useRef<HTMLDivElement>(null);
@@ -21,7 +21,7 @@ export const MarkdownEditor = () => {
   const isSyncing = useRef(false);
 
   useEffect(() => {
-    const savedContent = localStorage.getItem("smde_saved_content") ?? "";
+    const savedContent = localStorage.getItem("smde_saved_content") ?? "Hello World!!";
     setMarkdownValue(savedContent);
   }, []);
 
