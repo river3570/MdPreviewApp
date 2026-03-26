@@ -46,11 +46,8 @@ body {
 
 .EasyMDEContainer .CodeMirror {
   border: none !important;
-}
-
-.EasyMDEContainer .CodeMirror {
   flex: 1;
-  height: 100%;
+  height: 100% !important;
 }
 
 .EasyMDEContainer .CodeMirror-wrap {
@@ -59,8 +56,4 @@ body {
 
 .EasyMDEContainer .CodeMirror-scroll {
   height: 100%;
-}
-
-.EasyMDEContainer .CodeMirror {
-  height: 100% !important;
 }
