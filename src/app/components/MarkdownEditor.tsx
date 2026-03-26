@@ -78,11 +78,17 @@ export const MarkdownEditor = () => {
           />
         </div>
         <div
-          className="w-1 cursor-col-resize bg-white shrink-0 hover:bg-blue-400 transition-colors"
+          className="w-2 cursor-col-resize bg-gray-300 dark:bg-gray-600 shrink-0 hover:bg-blue-400 dark:hover:bg-blue-500 transition-colors flex items-center justify-center group"
           onMouseDown={onMouseDown}
           onDoubleClick={() => setEditorWidth(50)}
           title="ダブルクリックで均等に戻す"
-        />
+        >
+          <div className="flex flex-col gap-1 opacity-40 group-hover:opacity-80 transition-opacity">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="w-0.5 h-0.5 rounded-full bg-gray-700 dark:bg-gray-200" />
+            ))}
+          </div>
+        </div>
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="shrink-0 flex items-center border-b border-white pl-4" style={{ height: "50px" }}>
             <h1 className="text-4xl font-bold">プレビュー</h1>
