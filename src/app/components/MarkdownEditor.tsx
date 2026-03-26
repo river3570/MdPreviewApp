@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import type EasyMDE from "easymde";
 const ReactSimpleMdeEditor = dynamic(() => import("react-simplemde-editor"), {
   ssr: false,
 });
@@ -16,10 +15,10 @@ export const MarkdownEditor = () => {
   const [markdownValue, setMarkdownValue] = useState("");
   const [editorWidth, setEditorWidth] = useState(50); // percentage
   const containerRef = useRef<HTMLDivElement>(null);
+  const editorContainerRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
   const isSyncing = useRef(false);
-  const scrollCleanup = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const savedContent = localStorage.getItem("smde_saved_content") ?? "";
@@ -42,39 +41,53 @@ export const MarkdownEditor = () => {
     };
   }, []);
 
-  const getMdeInstance = useCallback((instance: EasyMDE) => {
-    scrollCleanup.current?.();
-
-    const cmScroll = instance.codemirror.getScrollerElement();
+  // MutationObserver で CodeMirror-scroll が DOM に現れたらスクロール同期を設定
+  useEffect(() => {
+    const editorContainer = editorContainerRef.current;
     const preview = previewRef.current;
-    if (!preview) return;
+    if (!editorContainer || !preview) return;
 
-    const syncToPreview = () => {
-      if (isSyncing.current) return;
-      isSyncing.current = true;
-      const ratio = cmScroll.scrollTop / (cmScroll.scrollHeight - cmScroll.clientHeight) || 0;
-      preview.scrollTop = ratio * (preview.scrollHeight - preview.clientHeight);
-      isSyncing.current = false;
+    let removeListeners: (() => void) | undefined;
+
+    const setup = () => {
+      const cmScroll = editorContainer.querySelector<HTMLElement>(".CodeMirror-scroll");
+      if (!cmScroll || removeListeners) return;
+
+      observer.disconnect();
+
+      const syncToPreview = () => {
+        if (isSyncing.current) return;
+        isSyncing.current = true;
+        const ratio = cmScroll.scrollTop / (cmScroll.scrollHeight - cmScroll.clientHeight) || 0;
+        preview.scrollTop = ratio * (preview.scrollHeight - preview.clientHeight);
+        isSyncing.current = false;
+      };
+
+      const syncToEditor = () => {
+        if (isSyncing.current) return;
+        isSyncing.current = true;
+        const ratio = preview.scrollTop / (preview.scrollHeight - preview.clientHeight) || 0;
+        cmScroll.scrollTop = ratio * (cmScroll.scrollHeight - cmScroll.clientHeight);
+        isSyncing.current = false;
+      };
+
+      cmScroll.addEventListener("scroll", syncToPreview);
+      preview.addEventListener("scroll", syncToEditor);
+      removeListeners = () => {
+        cmScroll.removeEventListener("scroll", syncToPreview);
+        preview.removeEventListener("scroll", syncToEditor);
+      };
     };
 
-    const syncToEditor = () => {
-      if (isSyncing.current) return;
-      isSyncing.current = true;
-      const ratio = preview.scrollTop / (preview.scrollHeight - preview.clientHeight) || 0;
-      cmScroll.scrollTop = ratio * (cmScroll.scrollHeight - cmScroll.clientHeight);
-      isSyncing.current = false;
-    };
+    const observer = new MutationObserver(setup);
+    observer.observe(editorContainer, { childList: true, subtree: true });
+    setup(); // すでに DOM にあれば即設定
 
-    cmScroll.addEventListener("scroll", syncToPreview);
-    preview.addEventListener("scroll", syncToEditor);
-
-    scrollCleanup.current = () => {
-      cmScroll.removeEventListener("scroll", syncToPreview);
-      preview.removeEventListener("scroll", syncToEditor);
+    return () => {
+      observer.disconnect();
+      removeListeners?.();
     };
   }, []);
-
-  useEffect(() => () => { scrollCleanup.current?.(); }, []);
 
   const onMouseDown = useCallback(() => {
     isDragging.current = true;
@@ -107,13 +120,12 @@ export const MarkdownEditor = () => {
   return (
     <>
       <div ref={containerRef} className="flex h-screen">
-        <div style={{ width: `${editorWidth}%` }} className="overflow-hidden h-full shrink-0">
+        <div ref={editorContainerRef} style={{ width: `${editorWidth}%` }} className="overflow-hidden h-full shrink-0">
           <ReactSimpleMdeEditor
             className="h-full"
             value={markdownValue}
             onChange={onChange}
             options={options}
-            getMdeInstance={getMdeInstance}
           />
         </div>
         <div
